@@ -1,0 +1,17 @@
+[
+ {
+  "name": "tour-title",
+  "url": "http://127.0.0.1:4174/?nosave=1&q=2",
+  "wait": 4200
+ },
+ {
+  "name": "tour-orbit",
+  "url": "http://127.0.0.1:4174/?nosave=1&autostart=1&q=2&cam=orbit",
+  "wait": 3000
+ },
+ {
+  "name": "tour-pano",
+  "url": "http://127.0.0.1:4174/?nosave=1&autostart=1&q=2&cam=pano",
+  "wait": 3000
+ }
+]

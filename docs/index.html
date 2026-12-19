@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050b12" />
+  <title>PELAGIC · World Shipping Simulator</title>
+  <meta name="description" content="PELAGIC — a real-time World Shipping Simulator built with Three.js: book cargo, load containers with quay cranes, clear the harbor, weather ocean storms, berth, discharge and settle every voyage across eight procedurally generated hub ports." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PELAGIC · World Shipping Simulator" />
+  <meta property="og:description" content="Take command of the 186-metre container ship MV PELAGIC HORIZON across eight hub ports — from one bill of lading to delivery across the ocean." />
+  <meta property="og:url" content="https://guoyunfeifeifei.github.io/pelagic-shipping-en/" />
+  <meta property="og:image" content="https://guoyunfeifeifei.github.io/pelagic-shipping-en/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1a2c'/%3E%3Cpath d='M14 40c8-14 16-20 18-20s10 6 18 20c-6 6-12 8-18 8s-12-2-18-8z' fill='%23ffb347'/%3E%3Cpath d='M30 12h4v12h-4zM22 18h20v4H22z' fill='%234fd1e0'/%3E%3C/svg%3E" />
+  <script type="module" crossorigin src="./assets/index-CZLZ7358.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DRqSopN-.css">
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+
+  <!-- Boot / loading -->
+  <div id="boot">
+    <div class="boot-inner">
+      <div class="boot-mark">P</div>
+      <div class="boot-name">PELAGIC <span>SHIPPING</span></div>
+      <div class="boot-bar"><i id="boot-bar-fill"></i></div>
+      <div class="boot-text" id="boot-text">Generating harbor, vessel and ocean…</div>
+    </div>
+  </div>
+
+  <!-- Title screen -->
+  <section id="title-screen" class="hidden">
+    <div class="title-grain"></div>
+    <div class="title-top">
+      <div class="title-brand"><span class="brand-mark">P</span><b>PELAGIC LINES</b><i></i><span>WORLD SHIPPING SIMULATOR</span></div>
+      <div class="title-coords"><span id="title-coords">31°14′N 121°29′E · YANGSHAN DEEP-WATER TERMINAL</span><a class="lang-link" href="https://guoyunfeifeifei.github.io/pelagic-shipping/" target="_blank" rel="noopener">中文版</a></div>
+    </div>
+    <div class="title-main">
+      <div class="title-kicker"><i></i> FROM ONE BILL OF LADING TO DELIVERY ACROSS THE OCEAN</div>
+      <h1 class="title-logo"><span class="cn">PELAGIC</span><span class="en">SHIPPING SIM</span></h1>
+      <p class="title-sub">Command the 186-metre container ship <b>MV PELAGIC HORIZON</b> across eight hub ports.<br/>Book cargo, load with quay cranes, clear the harbor, weather ocean storms, berth, discharge and settle — a complete world shipping career.</p>
+      <div class="title-menu">
+        <button class="btn-hero" id="btn-start"><span><b>Start a New Career</b><small>NEW CAREER · SAIL FROM SHANGHAI</small></span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <button class="btn-ghost" id="btn-continue"><span><b>Continue Voyage</b><small id="continue-sub">CONTINUE VOYAGE</small></span></button>
+        <div class="title-row">
+          <button class="btn-mini" id="btn-quality"><span>Graphics</span><b id="title-quality">High · HIGH</b></button>
+          <button class="btn-mini" id="btn-title-help"><span>Controls</span><b>HOW TO PLAY</b></button>
+        </div>
+      </div>
+    </div>
+    <div class="title-foot">
+      <div class="title-feats">
+        <span><b>08</b> WORLD HUB PORTS</span><span><b>06</b> SHIPPING STAGES</span><span><b>∞</b> DYNAMIC CONTRACTS</span><span><b>100%</b> PROCEDURAL</span>
+      </div>
+      <div class="title-hint">Tip: drag to orbit · scroll to zoom · press H to hide the interface</div>
+    </div>
+  </section>
+
+  <!-- HUD -->
+  <section id="hud" class="hidden">
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="brand"><span class="brand-mark">P</span><div><b>PELAGIC</b><small>WORLD SHIPPING SIMULATOR</small></div></div>
+        <div class="port-chip"><span class="flag-dot" id="hud-flag"></span><div><b id="hud-port">Port of Shanghai</b><small id="hud-terminal">Yangshan Deep-Water Terminal</small></div></div>
+        <div class="env-chip"><b id="hud-clock">17:13</b><small id="hud-weather">Golden hour · Clear</small></div>
+      </div>
+      <nav class="pipeline" id="pipeline"></nav>
+      <div class="tb-right">
+        <div class="cash"><small>COMPANY FUNDS · CAPITAL</small><b id="hud-cash">$260,000</b></div>
+        <div class="level"><div class="lv-badge" id="hud-level">Lv.0</div><div><b id="hud-title">Third Officer</b><div class="xpbar"><i id="hud-xp"></i></div></div></div>
+        <div class="tb-icons">
+          <button data-action="open-market" title="Cargo Market (B)"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3zM8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg></button>
+          <button data-action="open-shipyard" title="Shipyard &amp; Supplies (U)"><svg viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3 18l3 3 6.2-6.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-2.5 2-2.5z"/></svg></button>
+          <button data-action="open-log" title="Voyage Log (L)"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4zM5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4"/></svg></button>
+          <button data-action="open-help" title="Controls &amp; Help (F1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1 1-1.1 1.9M12 17h.01"/></svg></button>
+          <button data-action="open-settings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+          <button data-action="photo" title="Photo Mode (H)"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg></button>
+        </div>
+      </div>
+    </header>
+
+    <aside class="left-col">
+      <section class="card ship-card">
+        <div class="card-head"><span>VESSEL · STATUS</span><span class="tag" id="ship-status">Moored</span></div>
+        <div class="ship-name"><b>PELAGIC HORIZON</b><small>MV PELAGIC HORIZON · 186 m × 30 m</small></div>
+        <div class="gauge"><label>Fuel Oil <span>FUEL OIL</span></label><div class="bar"><i id="g-fuel"></i></div><em id="g-fuel-val">340 / 420 t</em></div>
+        <div class="gauge"><label>Hull <span>HULL</span></label><div class="bar hull"><i id="g-hull"></i></div><em id="g-hull-val">100%</em></div>
+        <div class="stat-grid">
+          <div><small>CARGO</small><b id="s-cargo">0 / 200 TEU</b></div>
+          <div><small>SPEED</small><b id="s-speed">0.0 kn</b></div>
+          <div><small>SLOTS</small><b id="s-boxes">0 / 100</b></div>
+          <div><small>FUEL RATE</small><b id="s-rate">— t/day</b></div>
+        </div>
+      </section>
+      <section class="card contract-card" id="contract-card"></section>
+    </aside>
+
+    <aside class="right-col">
+      <section class="card action-card" id="action-card"></section>
+      <section class="card radar-card">
+        <div class="card-head"><span>NAV RADAR · CHART</span><span id="radar-range">RNG 0.4 NM</span></div>
+        <div class="radar-wrap"><canvas id="radar" width="236" height="236"></canvas></div>
+        <div class="radar-foot"><span id="radar-foot-l">HDG 090°</span><span id="radar-foot-r">SOG 0.0 kn</span></div>
+      </section>
+    </aside>
+
+    <div class="bottom-area">
+      <div class="card helm mode-moored" id="helm">
+        <div class="helm-telegraph">
+          <div class="helm-label">TELEGRAPH</div>
+          <div class="telegraph-steps" id="telegraph"></div>
+        </div>
+        <div class="helm-center">
+          <canvas id="compass" width="420" height="46"></canvas>
+          <div class="speed-big"><b id="hud-speed">0.0</b><span>KNOTS</span></div>
+          <div class="helm-sub" id="helm-sub">Moored · engine on stand-by</div>
+        </div>
+        <div class="helm-rudder">
+          <div class="helm-label">RUDDER <span id="rudder-val">0°</span></div>
+          <div class="rudder-bar"><i id="rudder-fill"></i><span class="rudder-center"></span><span class="tick t1"></span><span class="tick t2"></span></div>
+          <div class="helm-keys"><kbd>W</kbd><kbd>S</kbd> throttle　<kbd>A</kbd><kbd>D</kbd> rudder　<kbd>Q</kbd><kbd>E</kbd> bow thruster　<kbd>R</kbd> horn　<kbd>C</kbd> camera</div>
+        </div>
+        <div class="helm-voyage" id="helm-voyage">
+          <div class="hv-block"><div class="helm-label">MAIN ENGINE · SPEED</div><div class="seg" id="voyage-speeds"></div></div>
+          <div class="hv-block"><div class="helm-label">TIME WARP · COMPRESSION</div><div class="seg" id="voyage-time"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="radio" class="radio hidden">
+      <div class="radio-icon"><svg viewBox="0 0 24 24"><path d="M4 14a8 8 0 0 1 16 0M7.5 14a4.5 4.5 0 0 1 9 0M12 14v4"/></svg></div>
+      <div class="radio-body"><b id="radio-speaker">Pilot</b><p id="radio-text"></p></div>
+      <div class="radio-bars"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div id="arrival-banner" class="hidden">
+      <div class="ab-line"></div>
+      <div class="ab-sub" id="ab-sub">ARRIVAL · PILOT STATION</div>
+      <div class="ab-title" id="ab-title">Arriving · Port of Sydney</div>
+      <div class="ab-en" id="ab-en">PORT OF SYDNEY</div>
+      <div class="ab-line"></div>
+    </div>
+    <div id="shake"></div>
+  </section>
+
+  <!-- panels & modals -->
+  <div id="panel-backdrop" class="hidden"></div>
+  <section id="panel" class="hidden">
+    <header class="panel-head"><div><span class="panel-kicker" id="panel-kicker">OPERATIONS</span><h2 id="panel-title">Cargo Market</h2></div><button class="panel-close" data-action="close-panel"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="panel-body" id="panel-body"></div>
+  </section>
+  <div id="modal-root"></div>
+  <div id="toasts"></div>
+  <div id="photo-chip" class="hidden"><b>Photo Mode</b><span>Drag to orbit · Scroll to zoom · Keys 1–4 switch cameras · H to exit</span></div>
+  <div id="fade"></div>
+  <div id="perf"><span id="fps">60</span> FPS</div>
+</body>
+</html>

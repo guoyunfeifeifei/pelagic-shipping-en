@@ -55,6 +55,16 @@ const GradeShader = {
     }`,
 };
 
+// Sanitises the HDR scene buffer before bloom: a single NaN / negative / runaway pixel from any shader would
+// otherwise be smeared across the UnrealBloomPass blur mips and black out the whole canvas for a frame (flicker).
+const SanitizeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    float fix(float x) { return (x >= 0.0 && x <= 400.0) ? x : (x > 400.0 ? 400.0 : 0.0); }
+    void main() { vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fix(c.r), fix(c.g), fix(c.b), 1.0); }`,
+};
+
 const bootFill = document.getElementById('boot-bar-fill'), bootText = document.getElementById('boot-text');
 function boot(p, text) { if (bootFill) bootFill.style.width = p + '%'; if (text && bootText) bootText.textContent = text; }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -274,6 +284,7 @@ async function bootAll() {
       const cfg = ao.configuration; cfg.gammaCorrection = false; cfg.halfRes = quality < 3; cfg.aoRadius = 2.2; cfg.distanceFalloff = 1.0; cfg.intensity = 2.0; cfg.color = new THREE.Color(0x04070c); cfg.transparencyAware = false;
       comp.addPass(ao); passes.ao = ao;
     } else { comp.addPass(new RenderPass(scene, camera)); }
+    comp.addPass(new ShaderPass(SanitizeShader));
     if (doBloom) { const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), quality >= 3 ? 0.32 : 0.26, 0.6, 0.88); comp.addPass(bloom); passes.bloom = bloom; }
     comp.addPass(new OutputPass());
     if (doSMAA) { const smaa = new SMAAPass(); comp.addPass(smaa); passes.smaa = smaa; }

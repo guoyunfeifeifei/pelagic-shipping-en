@@ -119,8 +119,20 @@ export function createShip(scene) {
   function tri(bucket, a, b, c, hint) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    // drop zero-area triangles: the loft collapses to a line at the stem tip (and transom edge), which would
+    // leave zero-length vertex normals that shade to NaN and black out the bloom pass for a frame
+    if (nx * nx + ny * ny + nz * nz < 1e-12) return;
     if (nx * hint[0] + ny * hint[1] + nz * hint[2] < 0) { const t = b; b = c; c = t; }
     bucket.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  }
+  // guarantee unit-length finite normals on every vertex (a zero-length normal would shade to NaN)
+  function fixNormals(g) {
+    const na = g.attributes.normal.array;
+    for (let i = 0; i < na.length; i += 3) {
+      const l = Math.hypot(na[i], na[i + 1], na[i + 2]);
+      if (!(l > 1e-6) || !Number.isFinite(l)) { na[i] = 0; na[i + 1] = 1; na[i + 2] = 0; }
+    }
+    return g;
   }
   function classify(cx, cy, cz) { return cy < 0.02 ? 'red' : cy < 0.64 ? 'stripe' : 'top'; }
   const R = 13; // points per side
@@ -149,7 +161,7 @@ export function createShip(scene) {
   const lastRing = rings[rings.length - 1].map((p) => [p[0] + 0.02, p[1], p[2]]); cap(lastRing, stations[stations.length - 1] + 0.02, 1);
 
   function bucketMesh(key, mat) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(buckets[key], 3)); g.computeVertexNormals();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(buckets[key], 3)); g.computeVertexNormals(); fixNormals(g);
     const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; model.add(m); return m;
   }
   bucketMesh('red', red); bucketMesh('stripe', stripe); bucketMesh('top', navy);
@@ -163,7 +175,7 @@ export function createShip(scene) {
       const u = ((x + 93) / 186) * 12; uv.push(u, -b / 15 + 1, u, b / 15 + 1);
     }
     for (let i = 0; i < stations.length - 1; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); fixNormals(g);
     const m = new THREE.Mesh(g, deckMat); m.receiveShadow = true; m.castShadow = false; model.add(m);
     // watertight keel plate along the flat of bottom (safety against any pixel cracks between hull strips)
     const keelG = new THREE.BufferGeometry();
